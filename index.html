@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo task mời dev họp</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+
+    .app {
+      padding: 24px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+      padding: 20px;
+    }
+
+    h2,
+    h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      margin-top: 0;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .form {
+      margin-top: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-secondary {
+      background: #111827;
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: #000;
+    }
+
+    .btn-light {
+      background: #eef2f7;
+      color: #111827;
+    }
+
+    .btn-light:hover {
+      background: #e5e7eb;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .counter {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .small-toolbar {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .employee-list {
+      margin-top: 14px;
+      max-height: 520px;
+      overflow: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 8px;
+      background: #fafafa;
+    }
+
+    .emp-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .emp-item:hover {
+      border-color: #c7d2fe;
+      background: #f8fbff;
+    }
+
+    .emp-item.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .emp-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .emp-details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .emp-name {
+      font-weight: 700;
+    }
+
+    .emp-dept {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .preview-card {
+      margin-top: 20px;
+    }
+
+    #jsonPreview {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      max-height: 420px;
+      overflow: auto;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-box.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-box.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    @media (max-width: 1100px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+
+      .grid-2,
+      .grid-3,
+      .small-toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="container">
+      <div class="left-panel">
+        <div class="card">
+          <h2>Tạo task họp triển khai - dev</h2>
+          <p class="sub">
+            Nhập nội dung họp và chọn dev tham gia để lưu task.
+          </p>
+
+          <form id="meetingForm" class="form">
+            <div class="form-group">
+              <label for="meetingTitle">Tiêu đề task</label>
+              <input type="text" id="meetingTitle" name="meetingTitle"
+                placeholder="VD: Họp xử lý vướng mắc triển khai tuần này" />
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="meetingDate">Ngày họp</label>
+                <input type="date" id="meetingDate" name="meetingDate" />
+              </div>
+
+              <div class="form-group">
+                <label for="meetingTime">Giờ họp</label>
+                <input type="time" id="meetingTime" name="meetingTime" value="14:00" readonly />
+              </div>
+
+              <div class="form-group">
+                <label for="meetingLocation">Hình thức / địa điểm</label>
+                <input type="text" id="meetingLocation" name="meetingLocation"
+                  value="https://meet.google.com/krx-vvbm-drn" readonly />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="ownerName">Người tạo task</label>
+              <input type="text" id="ownerName" name="ownerName" value="Lâm Hồng Phúc"
+                placeholder="Tên người phòng triển khai" />
+            </div>
+
+            <div class="form-group">
+              <label for="agendaInput">Nội dung họp (mỗi dòng là 1 đầu mục)</label>
+              <textarea id="agendaInput" name="agendaInput" rows="6" maxlength="1000"
+                placeholder="- Ghi đầu mục lớn&#10;- Văn tắt&#10;"></textarea>
+              <p class="sub" style="margin-top: 4px; font-size: 12px;">Tối đa 1000 ký tự.</p>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="previewBtn" class="btn btn-secondary">
+                Xem payload
+              </button>
+              <button type="button" id="copyBtn" class="btn btn-success">
+                Copy JSON
+              </button>
+              <button type="button" id="saveTaskBtn" class="btn btn-primary">Lưu task</button>
+            </div>
+
+            <div id="statusBox" class="status-box"></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="card">
+          <div class="panel-header">
+            <div>
+              <h3>Chọn dev tham gia họp</h3>
+              <p class="sub">Chọn đúng người liên quan để mời họp</p>
+            </div>
+            <div class="counter">
+              Đã chọn: <span id="selectedCount">0</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input type="text" id="searchInput" placeholder="Tìm theo tên..." />
+          </div>
+
+          <div class="toolbar small-toolbar">
+            <button type="button" id="selectAllBtn" class="btn btn-light">
+              Chọn tất cả
+            </button>
+            <button type="button" id="clearBtn" class="btn btn-light">
+              Bỏ chọn
+            </button>
+          </div>
+
+          <div id="employeeList" class="employee-list"></div>
+        </div>
+
+        <div class="card preview-card">
+          <h3>Dữ liệu gửi API / Bot</h3>
+          <pre id="jsonPreview">Chưa có dữ liệu...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const rawEmployees = [
+        { name: "Nguyễn Mạnh Hoàng", department: "Phòng Lập Trình" },
+        { name: "NGÔ TẤN NGỌC", department: "Phòng Lập Trình" },
+        { name: "Phạm Đình Ngọc", department: "Phòng Lập Trình" },
+        { name: "Trần khánh Dư", department: "Phòng Lập Trình" },
+        { name: "Phạm Xuân Dũng", department: "Phòng Lập Trình" },
+        { name: "Lâm Hồng Phúc", department: "Phòng Lập Trình" },
+        { name: "Nguyễn Ngọc Sơn", department: "Phòng Lập Trình" },
+        { name: "Nguyễn Văn Thiện", department: "Phòng Lập Trình" },
+        { name: "Nguyễn Tấn Kỳ", department: "Phòng Lập Trình" },
+        { name: "Nguyễn Thành Long", department: "Phòng Lập Trình" },
+      ];
+
+      const API_ENDPOINT =
+        "https://mqsoft.1office.vn/api/work/task/insert?access_token=164726767694b476b9aa55371444621";
+      const selectedSet = new Set();
+
+      const employeeListEl = document.getElementById("employeeList");
+      const searchInputEl = document.getElementById("searchInput");
+      const selectedCountEl = document.getElementById("selectedCount");
+      const meetingFormEl = document.getElementById("meetingForm");
+      const previewBtnEl = document.getElementById("previewBtn");
+      const copyBtnEl = document.getElementById("copyBtn");
+      const jsonPreviewEl = document.getElementById("jsonPreview");
+      const statusBoxEl = document.getElementById("statusBox");
+
+      init();
+
+      function init() {
+        const wednesday = getThisWednesday();
+        document.getElementById("meetingDate").value = formatDateInput(wednesday);
+        renderEmployees();
+        bindEvents();
+      }
+
+      function getThisWednesday() {
+        const today = new Date();
+        const dayOfWeek = today.getDay(); // 0 (CN) -> 6 (T7)
+        // Wed is 3. Calculate diff to get this week's Wed.
+        const diff = (3 - dayOfWeek);
+        const targetDate = new Date(today);
+        targetDate.setDate(today.getDate() + diff);
+
+        // Nếu hôm nay là sau thứ 4 (T5, T6, T7), chọn thứ 4 tuần sau
+        if (dayOfWeek > 3) {
+          targetDate.setDate(targetDate.getDate() + 7);
+        }
+        return targetDate;
+      }
+
+      function bindEvents() {
+        searchInputEl.addEventListener("input", renderEmployees);
+
+        document
+          .getElementById("selectAllBtn")
+          .addEventListener("click", () => {
+            const filtered = getFilteredEmployees();
+            filtered.forEach((emp) => selectedSet.add(emp.name));
+            updateSelectedCount();
+            renderEmployees();
+            showStatus("Đã chọn tất cả dev.", "success");
+          });
+
+        document.getElementById("clearBtn").addEventListener("click", () => {
+          selectedSet.clear();
+          updateSelectedCount();
+          renderEmployees();
+          showStatus("Đã bỏ chọn toàn bộ.", "success");
+        });
+
+        previewBtnEl.addEventListener("click", () => {
+          const payload = buildPayload();
+          if (!payload) return;
+          jsonPreviewEl.textContent = JSON.stringify(payload, null, 2);
+          showStatus("Đã tạo payload xem trước.", "success");
+        });
+
+        copyBtnEl.addEventListener("click", async () => {
+          const payload = buildPayload();
+          if (!payload) return;
+
+          const text = JSON.stringify(payload, null, 2);
+          jsonPreviewEl.textContent = text;
+
+          try {
+            await navigator.clipboard.writeText(text);
+            showStatus("Đã copy JSON vào clipboard.", "success");
+          } catch (error) {
+            showStatus("Không copy được JSON.", "error");
+          }
+        });
+
+        // Đổi sang lắng nghe click để tránh bị trình duyệt chặn
+        document.getElementById("saveTaskBtn").addEventListener("click", async (e) => {
+          console.log("Nút Lưu task đã được bấm");
+
+          const payload = buildPayload();
+          if (!payload) return;
+
+          jsonPreviewEl.textContent = JSON.stringify(payload, null, 2);
+
+          const confirmed = confirm(
+            `Xác nhận lưu task họp và mời ${selectedSet.size} người?`,
+          );
+          if (!confirmed) return;
+
+          try {
+            console.log("Sending payload to:", API_ENDPOINT);
+            console.log("Data:", payload);
+
+            showStatus("Đang gửi dữ liệu...", "success");
+
+            const response = await fetch(API_ENDPOINT, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            });
+
+            let result = {};
+            try {
+              result = await response.json();
+            } catch (err) {
+              console.warn("Could not parse JSON response", err);
+            }
+
+            if (!response.ok) {
+              console.error("API Error:", result);
+              throw new Error(result.message || result.error || "Lưu task thất bại (HTTP " + response.status + ")");
+            }
+
+            console.log("Success:", result);
+            showStatus("Lưu task thành công.", "success");
+            alert("Đã lưu task thành công lên 1Office!");
+          } catch (error) {
+            console.error("Fetch error:", error);
+            showStatus("Lỗi: " + error.message, "error");
+            alert("Lỗi: " + error.message + "\n\nLưu ý: Nếu lỗi 'Failed to fetch', có thể do trình duyệt chặn (CORS). Bạn nên chạy qua một Proxy hoặc Server.");
+          }
+        });
+      }
+
+      function showStatus(message, type) {
+        statusBoxEl.className = "status-box " + type;
+        statusBoxEl.textContent = message;
+      }
+
+      function getFilteredEmployees() {
+        const query = searchInputEl.value.trim().toLowerCase();
+
+        return rawEmployees.filter((emp) =>
+          emp.name.toLowerCase().includes(query),
+        );
+      }
+
+      function renderEmployees() {
+        const filtered = getFilteredEmployees();
+        employeeListEl.innerHTML = "";
+
+        if (filtered.length === 0) {
+          employeeListEl.innerHTML = `
+              <div class="emp-item">
+                <div class="emp-details">
+                  <span class="emp-name">Không tìm thấy nhân sự</span>
+                </div>
+              </div>
+            `;
+          updateSelectedCount();
+          return;
+        }
+
+        filtered.forEach((emp) => {
+          const isSelected = selectedSet.has(emp.name);
+
+          const item = document.createElement("div");
+          item.className = "emp-item" + (isSelected ? " selected" : "");
+
+          item.innerHTML = `
+              <input type="checkbox" ${isSelected ? "checked" : ""} />
+              <div class="emp-details">
+                <span class="emp-name">${escapeHtml(emp.name)}</span>
+                <span class="emp-dept">${escapeHtml(emp.department)}</span>
+              </div>
+            `;
+
+          item.addEventListener("click", (e) => {
+            if (e.target.tagName !== "INPUT") {
+              toggleEmployee(emp.name);
+            }
+          });
+
+          const checkbox = item.querySelector("input");
+          checkbox.addEventListener("change", () => {
+            toggleEmployee(emp.name);
+          });
+
+          employeeListEl.appendChild(item);
+        });
+
+        updateSelectedCount();
+      }
+
+      function toggleEmployee(name) {
+        if (selectedSet.has(name)) {
+          selectedSet.delete(name);
+        } else {
+          selectedSet.add(name);
+        }
+
+        updateSelectedCount();
+        renderEmployees();
+      }
+
+      function updateSelectedCount() {
+        selectedCountEl.textContent = selectedSet.size;
+      }
+
+      function parseAgenda(text) {
+        return text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => line.replace(/^[-*•]\s*/, ""));
+      }
+
+      function buildPayload() {
+        const formData = new FormData(meetingFormEl);
+        const data = Object.fromEntries(formData.entries());
+
+        if (!data.meetingTitle || !data.meetingTitle.trim()) {
+          alert("Vui lòng nhập tiêu đề task.");
+          showStatus("Vui lòng nhập tiêu đề task.", "error");
+          return null;
+        }
+
+        if (!data.ownerName || !data.ownerName.trim()) {
+          alert("Vui lòng nhập người tạo task.");
+          showStatus("Vui lòng nhập người tạo task.", "error");
+          return null;
+        }
+
+        if (!data.meetingDate) {
+          alert("Vui lòng chọn ngày họp.");
+          showStatus("Vui lòng chọn ngày họp.", "error");
+          return null;
+        }
+
+        if (!data.meetingTime) {
+          alert("Vui lòng chọn giờ họp.");
+          showStatus("Vui lòng chọn giờ họp.", "error");
+          return null;
+        }
+
+        if (selectedSet.size === 0) {
+          alert("Vui lòng chọn ít nhất 1 dev tham gia họp.");
+          showStatus("Vui lòng chọn ít nhất 1 dev tham gia họp.", "error");
+          return null;
+        }
+
+        const agendaItems = parseAgenda(data.agendaInput || "");
+        if (agendaItems.length === 0) {
+          alert("Vui lòng nhập nội dung họp.");
+          showStatus("Vui lòng nhập nội dung họp.", "error");
+          return null;
+        }
+
+        const invitees = Array.from(selectedSet).map((name) => {
+          const employee = rawEmployees.find((x) => x.name === name);
+          return {
+            name: employee?.name || name,
+            department: employee?.department || "",
+          };
+        });
+
+        const descriptionText = [
+          `Người tạo: ${data.ownerName}`,
+          `Ngày họp: ${formatDisplayDate(data.meetingDate)}`,
+          `Giờ họp: ${data.meetingTime}`,
+          `Địa điểm/Hình thức: ${data.meetingLocation || ""}`,
+          "",
+          "NỘI DUNG HỌP:",
+          ...agendaItems.map((item, index) => `${index + 1}. ${item}`),
+          "",
+          "NGƯỜI THAM GIA:",
+          ...invitees.map(
+            (person, index) =>
+              `${index + 1}. ${person.name} - ${person.department}`,
+          ),
+        ].join("\n");
+
+        return {
+          title: data.meetingTitle.trim(),
+          status: "PENDING",
+          assign_ids: invitees.map((x) => x.name).join(", "),
+          start_plan: formatDisplayDate(data.meetingDate),
+          desc: descriptionText,
+          tag_ids: "MỜI HỌP",
+          owner_ids: data.ownerName.trim(),
+          project_id: "",
+          invitees: invitees, // Thêm lại để phục vụ hiển thị/xử lý
+        };
+      }
+
+      function formatDateInput(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function formatDisplayDate(dateString) {
+        const [year, month, day] = dateString.split("-");
+        return `${day}/${month}/${year}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+    });
+  </script>
+</body>
+
+</html>
