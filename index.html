@@ -227,10 +227,6 @@
       color: #6b7280;
     }
 
-    .preview-card {
-      margin-top: 20px;
-    }
-
     #jsonPreview {
       margin: 0;
       white-space: pre-wrap;
@@ -266,6 +262,57 @@
       border: 1px solid #fecaca;
     }
 
+    /* Result Section styling */
+    #resultsSection {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+
+    .result-status {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .status-success {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .status-error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    #progressBarContainer {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    #progressBar {
+      height: 100%;
+      background: #2563eb;
+      width: 0%;
+      transition: width 0.3s;
+    }
+
     @media (max-width: 1100px) {
       .container {
         grid-template-columns: 1fr;
@@ -290,7 +337,7 @@
         <div class="card">
           <h2>Tạo task họp triển khai - dev</h2>
           <p class="sub">
-            Nhập nội dung họp và chọn dev tham gia để lưu task.
+            Mời dev tham gia họp qua 1Office API (Không lỗi CORS).
           </p>
 
           <form id="meetingForm" class="form">
@@ -320,8 +367,22 @@
 
             <div class="form-group">
               <label for="ownerName">Người tạo task</label>
-              <input type="text" id="ownerName" name="ownerName" value="Lâm Hồng Phúc"
-                placeholder="Tên người phòng triển khai" />
+              <select id="ownerName" name="ownerName">
+                <option value="Lâm Hồng Phúc">Lâm Hồng Phúc</option>
+                <option value="Đoàn Văn Thiện">Đoàn Văn Thiện</option>
+                <option value="Nguyễn Thành Long">Nguyễn Thành Long</option>
+                <option value="Trần Thanh Tuấn">Trần Thanh Tuấn</option>
+                <option value="Vũ Hữu Trùng Dương">Vũ Hữu Trùng Dương</option>
+                <option value="Lê Nhật Trường">Lê Nhật Trường</option>
+                <option value="Nguyễn Phạm Nam An">Nguyễn Phạm Nam An</option>
+                <option value="Nguyễn Phúc Văn">Nguyễn Phúc Văn</option>
+                <option value="Nguyễn Thanh Vinh">Nguyễn Thanh Vinh</option>
+                <option value="Lê Anh Vũ">Lê Anh Vũ</option>
+                <option value="Triệu Anh Tú">Triệu Anh Tú</option>
+                <option value="Trần Thanh Đạo">Trần Thanh Đạo</option>
+                <option value="Đặng Ngọc Trí">Đặng Ngọc Trí</option>
+                <option value="Nguyễn Văn Thiện">Nguyễn Văn Thiện</option>
+              </select>
             </div>
 
             <div class="form-group">
@@ -332,17 +393,23 @@
             </div>
 
             <div class="form-actions">
-              <button type="button" id="previewBtn" class="btn btn-secondary">
-                Xem payload
-              </button>
               <button type="button" id="copyBtn" class="btn btn-success">
-                Copy JSON
+                Copy JSON Preview
               </button>
               <button type="button" id="saveTaskBtn" class="btn btn-primary">Lưu task</button>
             </div>
 
             <div id="statusBox" class="status-box"></div>
           </form>
+
+          <!-- Status results -->
+          <div id="resultsSection">
+            <h3>Tiến trình gửi dữ liệu:</h3>
+            <div id="progressBarContainer">
+              <div id="progressBar"></div>
+            </div>
+            <div id="resultsList"></div>
+          </div>
         </div>
       </div>
 
@@ -351,7 +418,7 @@
           <div class="panel-header">
             <div>
               <h3>Chọn dev tham gia họp</h3>
-              <p class="sub">Chọn đúng người liên quan để mời họp</p>
+              <p class="sub">Mỗi người sẽ nhận được 1 task riêng</p>
             </div>
             <div class="counter">
               Đã chọn: <span id="selectedCount">0</span>
@@ -373,11 +440,6 @@
 
           <div id="employeeList" class="employee-list"></div>
         </div>
-
-        <div class="card preview-card">
-          <h3>Dữ liệu gửi API / Bot</h3>
-          <pre id="jsonPreview">Chưa có dữ liệu...</pre>
-        </div>
       </div>
     </div>
   </div>
@@ -397,37 +459,70 @@
         { name: "Nguyễn Thành Long", department: "Phòng Lập Trình" },
       ];
 
-      const API_ENDPOINT =
-        "https://mqsoft.1office.vn/api/work/task/insert?access_token=164726767694b476b9aa55371444621";
+      const API_TOKEN = "164726767694b476b9aa55371444621";
+      const API_ENDPOINT = "https://mqsoft.1office.vn/api/work/task/insert";
       const selectedSet = new Set();
+      let invitedSet = new Set(); // Lưu danh sách đã mời họp trong tuần
 
       const employeeListEl = document.getElementById("employeeList");
       const searchInputEl = document.getElementById("searchInput");
       const selectedCountEl = document.getElementById("selectedCount");
       const meetingFormEl = document.getElementById("meetingForm");
-      const previewBtnEl = document.getElementById("previewBtn");
-      const copyBtnEl = document.getElementById("copyBtn");
-      const jsonPreviewEl = document.getElementById("jsonPreview");
       const statusBoxEl = document.getElementById("statusBox");
+      const resultsSection = document.getElementById("resultsSection");
+      const resultsList = document.getElementById("resultsList");
+      const progressBar = document.getElementById("progressBar");
 
       init();
 
       function init() {
+        checkAndResetInvited();
         const wednesday = getThisWednesday();
         document.getElementById("meetingDate").value = formatDateInput(wednesday);
         renderEmployees();
         bindEvents();
       }
 
+      function checkAndResetInvited() {
+        const stored = localStorage.getItem('invitedMeetingData');
+        if (stored) {
+          const data = JSON.parse(stored);
+          const now = Date.now();
+          // Nếu thời điểm hiện tại đã vượt qua thời điểm Reset
+          if (now > data.resetAt) {
+            localStorage.removeItem('invitedMeetingData');
+            invitedSet = new Set();
+          } else {
+            invitedSet = new Set(data.names);
+          }
+        }
+      }
+
+      function saveInvited(name) {
+        invitedSet.add(name);
+        const resetAt = calculateNextThursday();
+        localStorage.setItem('invitedMeetingData', JSON.stringify({
+          names: Array.from(invitedSet),
+          resetAt: resetAt
+        }));
+      }
+
+      function calculateNextThursday() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        const day = d.getDay(); // 0 (CN) -> 6 (T7)
+        let diff = 4 - day; // Thứ 5 là 4
+        if (diff <= 0) diff += 7; // Nếu là Thu, Fri, Sat thì đợi đến Thu tuần sau
+        d.setDate(d.getDate() + diff);
+        return d.getTime();
+      }
+
       function getThisWednesday() {
         const today = new Date();
-        const dayOfWeek = today.getDay(); // 0 (CN) -> 6 (T7)
-        // Wed is 3. Calculate diff to get this week's Wed.
+        const dayOfWeek = today.getDay();
         const diff = (3 - dayOfWeek);
         const targetDate = new Date(today);
         targetDate.setDate(today.getDate() + diff);
-
-        // Nếu hôm nay là sau thứ 4 (T5, T6, T7), chọn thứ 4 tuần sau
         if (dayOfWeek > 3) {
           targetDate.setDate(targetDate.getDate() + 7);
         }
@@ -437,256 +532,195 @@
       function bindEvents() {
         searchInputEl.addEventListener("input", renderEmployees);
 
-        document
-          .getElementById("selectAllBtn")
-          .addEventListener("click", () => {
-            const filtered = getFilteredEmployees();
-            filtered.forEach((emp) => selectedSet.add(emp.name));
-            updateSelectedCount();
-            renderEmployees();
-            showStatus("Đã chọn tất cả dev.", "success");
-          });
+        document.getElementById("selectAllBtn").addEventListener("click", () => {
+          const filtered = getFilteredEmployees();
+          filtered.forEach((emp) => selectedSet.add(emp.name));
+          updateSelectedCount();
+          renderEmployees();
+        });
 
         document.getElementById("clearBtn").addEventListener("click", () => {
           selectedSet.clear();
           updateSelectedCount();
           renderEmployees();
-          showStatus("Đã bỏ chọn toàn bộ.", "success");
         });
 
-        previewBtnEl.addEventListener("click", () => {
-          const payload = buildPayload();
+        document.getElementById("copyBtn").addEventListener("click", async () => {
+          const payload = buildGlobalData();
           if (!payload) return;
-          jsonPreviewEl.textContent = JSON.stringify(payload, null, 2);
-          showStatus("Đã tạo payload xem trước.", "success");
-        });
-
-        copyBtnEl.addEventListener("click", async () => {
-          const payload = buildPayload();
-          if (!payload) return;
-
           const text = JSON.stringify(payload, null, 2);
-          jsonPreviewEl.textContent = text;
-
           try {
             await navigator.clipboard.writeText(text);
-            showStatus("Đã copy JSON vào clipboard.", "success");
+            alert("Đã copy JSON preview vào clipboard.");
           } catch (error) {
-            showStatus("Không copy được JSON.", "error");
+            alert("Không copy được.");
           }
         });
 
-        // Đổi sang lắng nghe click để tránh bị trình duyệt chặn
-        document.getElementById("saveTaskBtn").addEventListener("click", async (e) => {
-          console.log("Nút Lưu task đã được bấm");
+        document.getElementById("saveTaskBtn").addEventListener("click", async () => {
+          const baseData = buildGlobalData();
+          if (!baseData) return;
 
-          const payload = buildPayload();
-          if (!payload) return;
-
-          jsonPreviewEl.textContent = JSON.stringify(payload, null, 2);
-
-          const confirmed = confirm(
-            `Xác nhận lưu task họp và mời ${selectedSet.size} người?`,
-          );
+          const assignees = Array.from(selectedSet);
+          const confirmed = confirm(`Xác nhận giao việc cho ${assignees.length} nhân viên?`);
           if (!confirmed) return;
 
-          try {
-            console.log("Sending payload to:", API_ENDPOINT);
-            console.log("Data:", payload);
+          // Hiển thị bảng kết quả
+          resultsSection.style.display = 'flex';
+          resultsList.innerHTML = '';
+          progressBar.style.width = '0%';
 
-            showStatus("Đang gửi dữ liệu...", "success");
+          let processedCount = 0;
 
-            const response = await fetch(API_ENDPOINT, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(payload),
-            });
-
-            let result = {};
+          for (const name of assignees) {
+            const row = addResultRow(name);
             try {
-              result = await response.json();
-            } catch (err) {
-              console.warn("Could not parse JSON response", err);
+              const finalUrl = constructUrl(baseData, name);
+              console.log("Requesting:", finalUrl);
+
+              // Gửi bằng POST nhưng dữ liệu nằm hoàn toàn trên URL để tránh CORS preflight
+              const response = await fetch(finalUrl, { method: 'POST', redirect: 'follow' });
+
+              // Thử đọc JSON
+              let result = {};
+              try { result = await response.json(); } catch (e) { }
+
+              if (response.ok && result.error === false) {
+                updateRow(row, 'success', 'Thành công');
+                saveInvited(name); // Lưu lại trạng thái đã mời
+                renderEmployees(); // Cập nhật lại giao diện danh sách
+              } else {
+                updateRow(row, 'error', result.message || 'Lỗi từ 1Office');
+              }
+            } catch (error) {
+              console.error(error);
+              updateRow(row, 'error', 'Lỗi kết nối / CORS');
             }
 
-            if (!response.ok) {
-              console.error("API Error:", result);
-              throw new Error(result.message || result.error || "Lưu task thất bại (HTTP " + response.status + ")");
-            }
-
-            console.log("Success:", result);
-            showStatus("Lưu task thành công.", "success");
-            alert("Đã lưu task thành công lên 1Office!");
-          } catch (error) {
-            console.error("Fetch error:", error);
-            showStatus("Lỗi: " + error.message, "error");
-            alert("Lỗi: " + error.message + "\n\nLưu ý: Nếu lỗi 'Failed to fetch', có thể do trình duyệt chặn (CORS). Bạn nên chạy qua một Proxy hoặc Server.");
+            processedCount++;
+            progressBar.style.width = `${(processedCount / assignees.length) * 100}%`;
           }
+
+          alert("Hoàn tất tiến trình giao việc.");
         });
       }
 
-      function showStatus(message, type) {
-        statusBoxEl.className = "status-box " + type;
-        statusBoxEl.textContent = message;
+      function constructUrl(data, assigneeName) {
+        const p = new URLSearchParams();
+        p.append('access_token', API_TOKEN);
+        p.append('title', data.title);
+        p.append('status', "PENDING"); // Theo mẫu của bạn
+        p.append('desc', data.description);
+        p.append('start_plan', formatDisplayDate(data.meetingDate));
+        p.append('owner_ids', data.ownerName);
+        p.append('tag_ids', "MỜI HỌP"); // Theo mẫu của bạn
+        p.append('assign_ids', assigneeName);
+
+        return `${API_ENDPOINT}?${p.toString()}`;
       }
 
-      function getFilteredEmployees() {
-        const query = searchInputEl.value.trim().toLowerCase();
-
-        return rawEmployees.filter((emp) =>
-          emp.name.toLowerCase().includes(query),
-        );
+      function addResultRow(name) {
+        const div = document.createElement('div');
+        div.className = 'result-row';
+        div.innerHTML = `<div><strong>${name}</strong>: <small>Đang xử lý...</small></div><span class="result-status">Pending</span>`;
+        resultsList.prepend(div);
+        return div;
       }
 
-      function renderEmployees() {
-        const filtered = getFilteredEmployees();
-        employeeListEl.innerHTML = "";
-
-        if (filtered.length === 0) {
-          employeeListEl.innerHTML = `
-              <div class="emp-item">
-                <div class="emp-details">
-                  <span class="emp-name">Không tìm thấy nhân sự</span>
-                </div>
-              </div>
-            `;
-          updateSelectedCount();
-          return;
-        }
-
-        filtered.forEach((emp) => {
-          const isSelected = selectedSet.has(emp.name);
-
-          const item = document.createElement("div");
-          item.className = "emp-item" + (isSelected ? " selected" : "");
-
-          item.innerHTML = `
-              <input type="checkbox" ${isSelected ? "checked" : ""} />
-              <div class="emp-details">
-                <span class="emp-name">${escapeHtml(emp.name)}</span>
-                <span class="emp-dept">${escapeHtml(emp.department)}</span>
-              </div>
-            `;
-
-          item.addEventListener("click", (e) => {
-            if (e.target.tagName !== "INPUT") {
-              toggleEmployee(emp.name);
-            }
-          });
-
-          const checkbox = item.querySelector("input");
-          checkbox.addEventListener("change", () => {
-            toggleEmployee(emp.name);
-          });
-
-          employeeListEl.appendChild(item);
-        });
-
-        updateSelectedCount();
+      function updateRow(el, status, msg) {
+        const badge = el.querySelector('.result-status');
+        const small = el.querySelector('small');
+        badge.className = `result-status status-${status}`;
+        badge.textContent = status === 'success' ? 'OK' : 'FAIL';
+        small.textContent = msg;
       }
 
-      function toggleEmployee(name) {
-        if (selectedSet.has(name)) {
-          selectedSet.delete(name);
-        } else {
-          selectedSet.add(name);
-        }
-
-        updateSelectedCount();
-        renderEmployees();
-      }
-
-      function updateSelectedCount() {
-        selectedCountEl.textContent = selectedSet.size;
-      }
-
-      function parseAgenda(text) {
-        return text
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((line) => line.replace(/^[-*•]\s*/, ""));
-      }
-
-      function buildPayload() {
+      function buildGlobalData() {
         const formData = new FormData(meetingFormEl);
         const data = Object.fromEntries(formData.entries());
 
-        if (!data.meetingTitle || !data.meetingTitle.trim()) {
-          alert("Vui lòng nhập tiêu đề task.");
-          showStatus("Vui lòng nhập tiêu đề task.", "error");
-          return null;
-        }
+        if (!data.meetingTitle || !data.meetingTitle.trim()) { alert("Vui lòng nhập tiêu đề task."); return null; }
+        if (!data.ownerName || !data.ownerName.trim()) { alert("Vui lòng nhập người tạo task."); return null; }
+        if (selectedSet.size === 0) { alert("Vui lòng chọn ít nhất 1 dev."); return null; }
+        if (!data.agendaInput || !data.agendaInput.trim()) { alert("Vui lòng nhập nội dung họp."); return null; }
 
-        if (!data.ownerName || !data.ownerName.trim()) {
-          alert("Vui lòng nhập người tạo task.");
-          showStatus("Vui lòng nhập người tạo task.", "error");
-          return null;
-        }
-
-        if (!data.meetingDate) {
-          alert("Vui lòng chọn ngày họp.");
-          showStatus("Vui lòng chọn ngày họp.", "error");
-          return null;
-        }
-
-        if (!data.meetingTime) {
-          alert("Vui lòng chọn giờ họp.");
-          showStatus("Vui lòng chọn giờ họp.", "error");
-          return null;
-        }
-
-        if (selectedSet.size === 0) {
-          alert("Vui lòng chọn ít nhất 1 dev tham gia họp.");
-          showStatus("Vui lòng chọn ít nhất 1 dev tham gia họp.", "error");
-          return null;
-        }
-
-        const agendaItems = parseAgenda(data.agendaInput || "");
-        if (agendaItems.length === 0) {
-          alert("Vui lòng nhập nội dung họp.");
-          showStatus("Vui lòng nhập nội dung họp.", "error");
-          return null;
-        }
-
-        const invitees = Array.from(selectedSet).map((name) => {
-          const employee = rawEmployees.find((x) => x.name === name);
-          return {
-            name: employee?.name || name,
-            department: employee?.department || "",
-          };
-        });
+        const agendaItems = data.agendaInput.split("\n").map(l => l.trim()).filter(Boolean);
 
         const descriptionText = [
           `Người tạo: ${data.ownerName}`,
           `Ngày họp: ${formatDisplayDate(data.meetingDate)}`,
           `Giờ họp: ${data.meetingTime}`,
-          `Địa điểm/Hình thức: ${data.meetingLocation || ""}`,
+          `Địa điểm: ${data.meetingLocation}`,
           "",
           "NỘI DUNG HỌP:",
           ...agendaItems.map((item, index) => `${index + 1}. ${item}`),
           "",
           "NGƯỜI THAM GIA:",
-          ...invitees.map(
-            (person, index) =>
-              `${index + 1}. ${person.name} - ${person.department}`,
-          ),
+          ...Array.from(selectedSet).map((n, i) => `${i + 1}. ${n}`)
         ].join("\n");
 
         return {
           title: data.meetingTitle.trim(),
-          status: "PENDING",
-          assign_ids: invitees.map((x) => x.name).join(", "),
-          start_plan: formatDisplayDate(data.meetingDate),
-          desc: descriptionText,
-          tag_ids: "MỜI HỌP",
-          owner_ids: data.ownerName.trim(),
-          project_id: "",
-          invitees: invitees, // Thêm lại để phục vụ hiển thị/xử lý
+          ownerName: data.ownerName.trim(),
+          meetingDate: data.meetingDate,
+          meetingTime: data.meetingTime,
+          meetingLocation: data.meetingLocation,
+          description: descriptionText
         };
       }
+
+      function getFilteredEmployees() {
+        const query = searchInputEl.value.trim().toLowerCase();
+        return rawEmployees.filter((emp) => emp.name.toLowerCase().includes(query));
+      }
+
+      function renderEmployees() {
+        const filtered = getFilteredEmployees();
+        employeeListEl.innerHTML = "";
+        filtered.forEach((emp) => {
+          const isSelected = selectedSet.has(emp.name);
+          const isInvited = invitedSet.has(emp.name);
+          const item = document.createElement("div");
+
+          item.className = "emp-item" + (isSelected ? " selected" : "") + (isInvited ? " invited" : "");
+          if (isInvited) {
+            item.style.opacity = "0.6";
+            item.style.cursor = "not-allowed";
+          }
+
+          item.innerHTML = `
+              <input type="checkbox" ${isSelected ? "checked" : ""} ${isInvited ? "disabled" : ""} />
+              <div class="emp-details">
+                <span class="emp-name">${escapeHtml(emp.name)} ${isInvited ? '<span style="color:#059669; font-size:11px; font-weight:normal; margin-left:8px;">● Đã mời họp</span>' : ''}</span>
+                <span class="emp-dept">${escapeHtml(emp.department)}</span>
+              </div>
+            `;
+
+          item.addEventListener("click", (e) => {
+            if (isInvited) return;
+            if (e.target.tagName !== "INPUT") toggleEmployee(emp.name);
+          });
+
+          item.querySelector("input").addEventListener("change", (e) => {
+            if (isInvited) {
+              e.target.checked = false;
+              return;
+            }
+            toggleEmployee(emp.name);
+          });
+          employeeListEl.appendChild(item);
+        });
+        updateSelectedCount();
+      }
+
+      function toggleEmployee(name) {
+        if (selectedSet.has(name)) selectedSet.delete(name);
+        else selectedSet.add(name);
+        updateSelectedCount();
+        renderEmployees();
+      }
+
+      function updateSelectedCount() { selectedCountEl.textContent = selectedSet.size; }
 
       function formatDateInput(date) {
         const year = date.getFullYear();
@@ -701,12 +735,12 @@
       }
 
       function escapeHtml(str) {
-        return String(str)
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;")
-          .replaceAll('"', "&quot;")
-          .replaceAll("'", "&#039;");
+        return String(str).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+      }
+
+      function showStatus(message, type) {
+        statusBoxEl.className = "status-box " + type;
+        statusBoxEl.textContent = message;
       }
     });
   </script>
